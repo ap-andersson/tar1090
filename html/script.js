@@ -1427,6 +1427,7 @@ function earlyInitPage() {
 
     jQuery('#settingsCog').on('click', function() {
         jQuery('#settings_infoblock').toggle();
+        showVersions();
     });
 
     // the Toggle class only binds the checkbox itself; make the label clickable
@@ -6172,6 +6173,33 @@ Filter.prototype.init = function() {
     this.form.onsubmit = (e) => { return this.update(e); };
     this.input.on('change', (e) => { this.update(e); });
     jQuery(this.sid + '_reset').click((e) => { return this.reset(e); });
+}
+
+// The version line at the foot of the settings panel. Filled the first time
+// the panel opens: receiver.json is loaded by then, and version.json (written
+// by install.sh, absent on a bare checkout) is only fetched if wanted.
+let versionsShown = false;
+function showVersions() {
+    if (versionsShown)
+        return;
+    versionsShown = true;
+
+    if (receiverVersion != null) {
+        // "3.16.21 wiedehopf git: 88877b9 (committed: ...)" - the number is
+        // enough on the line, the rest goes in the tooltip
+        jQuery('#decoder_version').text(receiverVersion.split(' ')[0]).attr('title', receiverVersion);
+        jQuery('#decoder_info').prop('hidden', false);
+    }
+
+    jQuery.ajax({ url: 'version.json', dataType: 'json', cache: false })
+        .done(function(v) {
+            if (v && v.tar1090Version)
+                jQuery('#webinterface_version').text(v.tar1090Version);
+            if (v && v.databaseVersion) {
+                jQuery('#db_version').text(v.databaseVersion);
+                jQuery('#db_info').prop('hidden', false);
+            }
+        });
 }
 
 // The Filters dropdown's "Reset all"

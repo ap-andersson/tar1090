@@ -681,6 +681,14 @@
               <button class="formButton" onclick="resetSettings();">Reset All Settings</button>
             </div>
           </div>
+          <!-- versions: filled from version.json and receiver.json by
+               showVersions; install.sh also writes the tar1090 version
+               into #webinterface_version -->
+          <div id="settings_about" class="settings-about">
+            <span><a class="link" href="https://github.com/wiedehopf/tar1090#tar1090" target="_blank" rel="noreferrer">tar1090</a> <span id="webinterface_version"></span></span>
+            <span id="decoder_info" hidden><a class="link" href="https://github.com/wiedehopf/readsb#readsb" target="_blank" rel="noreferrer">readsb</a> <span id="decoder_version"></span></span>
+            <span id="db_info" hidden>database <span id="db_version"></span></span>
+          </div>
         </div>
         <div style="display: none" id="zoomLevel"></div>
         <div style="display: none" id="credits">

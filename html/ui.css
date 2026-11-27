@@ -1096,6 +1096,24 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     overscroll-behavior: contain;
 }
 
+/* versions, at the foot of the panel */
+.settings-about {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-s1) var(--ui-s5);
+    margin-top: var(--ui-s5);
+    padding-top: var(--ui-s4);
+    border-top: 1px solid var(--ui-border);
+    font-size: var(--ui-fs-xs);
+    color: var(--ui-text-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.settings-about .link,
+.settings-about .link:visited {
+    color: var(--ui-text-2);
+}
+
 /* columns as a grid, so they reflow instead of staying table-cells */
 #settings_infoblock > #settingsLeft,
 #settings_infoblock > #settingsRight {

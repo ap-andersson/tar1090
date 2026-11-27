@@ -18,6 +18,8 @@ let RefreshInterval = 1000;
 let globeSimLoad = 6;
 let aggregator = false;
 let enable_uat = false;
+// the decoder's version string from receiver.json; null if it isn't readsb
+let receiverVersion = null;
 let HistoryChunks = false;
 let nHistoryItems = 0;
 let HistoryItemsLoaded;
@@ -572,6 +574,8 @@ if (uuid != null) {
         dbServer = (data.dbServer) ? true : false;
 
         haveTraces = Boolean(data.haveTraces || data.globeIndexGrid);
+
+        receiverVersion = data.readsb ? (data.version || '') : null;
 
         if (heatmap || replay || filterUuid) {
             if (replay && data.globeIndexGrid != null)
