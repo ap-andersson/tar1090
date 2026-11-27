@@ -1438,6 +1438,17 @@ function earlyInitPage() {
     jQuery('#settings_close').on('click', function() {
         jQuery('#settings_infoblock').hide();
     });
+    addDismissable({
+        isOpen: () => jQuery('#settings_infoblock').is(':visible'),
+        close: () => jQuery('#settings_infoblock').hide(),
+    });
+
+    // the phone's "more" tray of side buttons
+    addDismissable({
+        isOpen: () => jQuery('#header_side').hasClass('is-expanded'),
+        close: () => jQuery('#header_side').removeClass('is-expanded'),
+        inside: '#header_side',
+    });
 
     // OpenAIP vector layer filter panel
     if (OpenAIPAPIKey) {
@@ -3087,9 +3098,13 @@ function initMap() {
         let oldCenter, extent, newCenter;
         switch (e.key) {
             case "c":
+                deselectAllPlanes();
+                break;
             case "Esc":
             case "Escape":
-                deselectAllPlanes();
+                // an open panel takes the first Escape
+                if (!closeDismissables())
+                    deselectAllPlanes();
                 break;
                 // zoom and movement
             case "q":
@@ -5330,18 +5345,48 @@ function initSidebarPopovers() {
             inputs.trigger('focus');
     });
 
-    document.addEventListener('pointerdown', function(e) {
-        if (!e.target.closest('#tabs'))
-            close();
+    addDismissable({
+        isOpen: () => buttons.hasClass('is-on'),
+        close: close,
+        inside: '#tabs',
     });
+}
 
-    jQuery('#tabs').on('keydown', function(e) {
-        if (e.key == 'Escape') {
-            close();
-            // don't let the map's own Escape handling act on it too
-            e.stopPropagation();
+// Panels that close on Escape, and - when given an `inside` selector - on a
+// press anywhere outside it. Escape closes every open one, and only deselects
+// the aircraft (the map's own Escape) when none was open.
+//   { isOpen: () => bool, close: () => void, inside: selector | undefined }
+const dismissables = [];
+
+// closes every open panel; true if there was one
+function closeDismissables() {
+    let closed = false;
+    for (const d of dismissables) {
+        if (d.isOpen()) {
+            d.close();
+            closed = true;
         }
-    });
+    }
+    return closed;
+}
+
+function addDismissable(entry) {
+    if (!dismissables.length) {
+        // The map's key handler (a capturing listener on window, so it runs
+        // first) calls closeDismissables itself. It ignores keys typed into
+        // inputs, so Escape in a panel's text field is handled here.
+        document.addEventListener('keydown', function(e) {
+            if (e.key == 'Escape' && e.target.closest('input, textarea, select'))
+                closeDismissables();
+        });
+        document.addEventListener('pointerdown', function(e) {
+            for (const d of dismissables) {
+                if (d.inside && d.isOpen() && !e.target.closest(d.inside))
+                    d.close();
+            }
+        });
+    }
+    dismissables.push(entry);
 }
 
 // Native <input type="range"> with slider-style options:
@@ -5833,6 +5878,10 @@ function initLabelPicker() {
 
     jQuery('#label_picker_close').on('click', function() {
         toggleLabelPicker(false);
+    });
+    addDismissable({
+        isOpen: () => jQuery('#label_picker').is(':visible'),
+        close: () => toggleLabelPicker(false),
     });
 }
 

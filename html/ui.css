@@ -84,7 +84,6 @@
        floating windows and the button rows alike, and the gap between the
        side buttons and the sidebar card */
     --ui-edge: var(--ui-s5);
-    --ui-s8: calc(32px * var(--SCALE));
 
     /* ---- radius --------------------------------------------------------- */
     --ui-r-sm: calc(4px * var(--SCALE));
@@ -99,12 +98,10 @@
     --ui-control-h: calc(28px * var(--SCALE));
 
     /* ---- elevation ------------------------------------------------------ */
-    --ui-shadow-1: 0 calc(1px * var(--SCALE)) calc(3px * var(--SCALE)) rgba(0, 0, 0, 0.45);
     --ui-shadow-2: 0 calc(4px * var(--SCALE)) calc(16px * var(--SCALE)) rgba(0, 0, 0, 0.55);
 
     /* ---- motion --------------------------------------------------------- */
     --ui-dur-fast: 120ms;
-    --ui-dur: 200ms;
     --ui-ease: cubic-bezier(0.2, 0, 0.2, 1);
 
     /* ---- stacking -------------------------------------------------------
@@ -115,7 +112,6 @@
     --ui-z-panel: 1100;
     --ui-z-sheet: 1200;
     --ui-z-modal: 1300;
-    --ui-z-toast: 1400;
 }
 
 /* Bigger targets for touch, and for any viewport narrow enough to be a phone.
@@ -131,7 +127,6 @@
 @media (prefers-reduced-motion: reduce) {
     :root {
         --ui-dur-fast: 0ms;
-        --ui-dur: 0ms;
     }
 }
 
@@ -157,6 +152,23 @@
     line-height: var(--ui-lh);
 }
 
+/* The same frame on the panels that don't carry .ui-panel: markup that
+   predates it, or a library's. Each keeps its own padding and type. */
+#selected_infoblock,
+#sidebar_canvas,
+#settings_infoblock,
+#replayBar,
+#openaip_vector_panel,
+.layer-switcher .panel {
+    background-color: var(--ui-panel-bg);
+    -webkit-backdrop-filter: var(--ui-panel-blur);
+    backdrop-filter: var(--ui-panel-blur);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-r-md);
+    box-shadow: var(--ui-shadow-2);
+    color: var(--ui-text-1);
+}
+
 .ui-panel-header {
     display: flex;
     align-items: center;
@@ -176,13 +188,25 @@
     padding: var(--ui-s4) var(--ui-s5);
 }
 
-/* section label inside a panel: quiet, uppercase, above a rule */
-.ui-section {
+/* ---- caption: the small, quiet, uppercase label --------------------------
+   One look for every field and section label. Labels that need a different
+   size or colour (stat tiles, table header, group headers) set their own but
+   keep the same tracking. */
+.ui-section,
+.sb-field-label,
+.history-label,
+.openaip-panel-section,
+.layer-switcher li.group > label,
+#selected_infoblock .infoHeading {
     font-size: var(--ui-fs-xs);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--ui-text-3);
+}
+
+/* section label inside a panel: quiet, uppercase, above a rule */
+.ui-section {
     padding-bottom: var(--ui-s2);
     margin: var(--ui-s5) 0 var(--ui-s3);
     border-bottom: 1px solid var(--ui-border);
@@ -395,6 +419,8 @@
     color: inherit;
 }
 
+/* restated after the reset above, which would otherwise win on an active
+   .activeButton */
 .ui-btn.is-on {
     color: var(--ui-on-accent);
 }
@@ -420,9 +446,7 @@
     padding-right: env(safe-area-inset-right);
 }
 
-#mobile_summary {
-    padding-bottom: env(safe-area-inset-bottom);
-}
+/* #mobile_summary takes its bottom inset in its own rule further down */
 
 /* ---- collapsible side chrome ------------------------------------------
    A phone can't carry twelve buttons down its edge. Show the ones needed to
@@ -466,32 +490,11 @@
     display: none;
 }
 
-/* ---- sidebar as an overlay --------------------------------------------
-   Under 900px the side-by-side split leaves the map uselessly narrow. The
-   sidebar becomes a full-bleed overlay instead, and the map keeps its size
-   underneath. */
-@media (max-width: 900px) {
-    #sidebar_container {
-        position: absolute;
-        inset: 0;
-        width: 100% !important;
-        max-width: none !important;
-        z-index: var(--ui-z-panel);
-        background-color: var(--ui-surface-1);
-        padding-top: env(safe-area-inset-top);
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    /* dragging the split makes no sense when there is no split */
-    #splitter {
-        display: none !important;
-    }
-}
-
 /* ---- checkbox ----------------------------------------------------------
    A box that reads as checked or not. Driven by .is-on like the buttons, so
    there is one active-state convention across the whole UI. */
-.ui-checkbox {
+.ui-checkbox,
+.settingsCheckbox {
     flex: none;
     width: calc(16px * var(--SCALE));
     height: calc(16px * var(--SCALE));
@@ -503,18 +506,21 @@
     position: relative;
 }
 
-.ui-checkbox:focus-visible {
+.ui-checkbox:focus-visible,
+.settingsCheckbox:focus-visible {
     outline: none;
     box-shadow: var(--ui-focus-ring);
 }
 
-.ui-checkbox.is-on {
+.ui-checkbox.is-on,
+.settingsCheckboxChecked {
     background-color: var(--ui-accent);
     border-color: var(--ui-accent);
 }
 
 /* the tick, drawn rather than shipped as a glyph so it scales cleanly */
-.ui-checkbox.is-on::after {
+.ui-checkbox.is-on::after,
+.settingsCheckboxChecked::after {
     content: "";
     position: absolute;
     left: 25%;
@@ -672,13 +678,13 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     grid-column: 1 / -1;
 }
 
-/* ---- the three numbers ------------------------------------------------- */
+/* ---- the three numbers -------------------------------------------------
+   Bands span the whole panel, and sit 1px apart so they read as one block. */
 .ib-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1px;
-    margin: 0 var(--ui-s5) var(--ui-s4);
-    border-radius: var(--ui-r-sm);
+    margin: 0 0 1px;
     overflow: hidden;
     /* an odd stat count leaves an empty cell; matching the tile colour makes
        the block read as one surface rather than as a hole */
@@ -738,7 +744,7 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     font-size: var(--ui-fs-xs);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--ui-text-2);
     cursor: pointer;
     user-select: none;
@@ -1083,14 +1089,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     max-height: calc(100vh - 3 * var(--ui-edge) - var(--ui-hit));
     max-width: calc(100% - 3 * var(--ui-edge) - var(--ui-hit));
 
-    /* panel look, matching every other floating surface */
-    background-color: var(--ui-panel-bg);
-    -webkit-backdrop-filter: var(--ui-panel-blur);
-    backdrop-filter: var(--ui-panel-blur);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-r-md);
-    box-shadow: var(--ui-shadow-2);
-    color: var(--ui-text-1);
     font-family: var(--ui-font);
     font-size: var(--ui-fs-md);
     padding: var(--ui-s6);
@@ -1125,38 +1123,8 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
 
 /* the same checkbox as everywhere else, drawn rather than two PNGs */
 .settingsCheckbox {
-    flex: none;
-    width: calc(16px * var(--SCALE));
-    height: calc(16px * var(--SCALE));
-    box-sizing: border-box;
+    /* the rest of its look is shared with .ui-checkbox */
     margin: 0;
-    border: 1px solid var(--ui-border-strong);
-    border-radius: var(--ui-r-sm);
-    background-color: var(--ui-surface-0);
-    cursor: pointer;
-    position: relative;
-}
-
-.settingsCheckbox:focus-visible {
-    outline: none;
-    box-shadow: var(--ui-focus-ring);
-}
-
-.settingsCheckboxChecked {
-    background-color: var(--ui-accent);
-    border-color: var(--ui-accent);
-}
-
-.settingsCheckboxChecked::after {
-    content: "";
-    position: absolute;
-    left: 25%;
-    top: 12%;
-    width: 34%;
-    height: 60%;
-    border: solid var(--ui-on-accent);
-    border-width: 0 calc(2px * var(--SCALE)) calc(2px * var(--SCALE)) 0;
-    transform: rotate(40deg);
 }
 
 .formButton {
@@ -1227,7 +1195,7 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     font-size: var(--ui-fs-xs);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     white-space: nowrap;
 }
 
@@ -1236,9 +1204,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     background-color: var(--ui-surface-3);
 }
 
-#planesTable tbody td {
-    padding: var(--ui-s2) var(--ui-s3);
-}
 
 /* Rows sit on the card's own colour. The data source is a stripe down the
    left edge: script.js puts the colour in --src on each row. Emergency
@@ -1249,6 +1214,7 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
 }
 
 #planesTable tbody td {
+    padding: var(--ui-s2) var(--ui-s3);
     border-bottom: 1px solid var(--ui-border);
 }
 
@@ -1408,13 +1374,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     flex: 1 1 auto;
     min-height: 0;
     padding: 0;
-    border-radius: var(--ui-r-md);
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-panel-bg);
-    -webkit-backdrop-filter: var(--ui-panel-blur);
-    backdrop-filter: var(--ui-panel-blur);
-    box-shadow: var(--ui-shadow-2);
-    color: var(--ui-text-1);
     scrollbar-color: var(--ui-border-strong) transparent;
     scrollbar-width: thin;
     pointer-events: auto;
@@ -1454,7 +1413,8 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     transform: translate(-50%, -50%);
     border-radius: calc(2px * var(--SCALE));
     background-color: var(--ui-border-strong);
-    transition: background-color 120ms, height 120ms;
+    transition: background-color var(--ui-dur-fast) var(--ui-ease),
+                height var(--ui-dur-fast) var(--ui-ease);
 }
 
 #splitter:hover::before,
@@ -1463,26 +1423,33 @@ body.is-resizing #splitter::before {
     height: calc(64px * var(--SCALE));
 }
 
-/* the full-bleed phone overlay is not a card and has nothing to drag */
-@media (max-width: 900px) {
-    #map_canvas {
-        width: 100%;
-    }
+/* ---- phone: the sidebar fills the screen --------------------------------
+   In the phone layout (.is-mobile-layout, set by script.js from the same
+   breakpoint as isMobile()) the sidebar opens full screen with the map hidden
+   (expandSidebar), so it is neither a card nor resizable. Wider windows,
+   however narrow, keep the card - a width-based overlay here used to squeeze
+   the map to nothing between the two breakpoints. */
+.is-mobile-layout #map_canvas {
+    width: 100%;
+}
 
-    #sidebar_container {
-        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-        background-color: var(--ui-surface-1);
-        pointer-events: auto;
-    }
+.is-mobile-layout #sidebar_container {
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    background-color: var(--ui-surface-1);
+    pointer-events: auto;
+}
 
-    #sidebar_canvas {
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-        background-color: transparent;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
+.is-mobile-layout #splitter {
+    display: none !important;
+}
+
+.is-mobile-layout #sidebar_canvas {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 /* ---- sidebar contents -------------------------------------------------
@@ -1491,10 +1458,6 @@ body.is-resizing #splitter::before {
    dropdowns - and the aircraft table. */
 #sidebar-table > table:first-child {
     border-collapse: collapse;
-}
-
-.sb-stats {
-    margin: 0;
 }
 
 /* a narrow sidebar trims the labels rather than running them together */
@@ -1637,11 +1600,6 @@ body.is-resizing #splitter::before {
 }
 
 .sb-field-label {
-    font-size: var(--ui-fs-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ui-text-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2010,14 +1968,13 @@ select:focus-visible {
 }
 
 .layer-switcher .panel {
-    background: var(--ui-panel-bg);
-    -webkit-backdrop-filter: var(--ui-panel-blur);
-    backdrop-filter: var(--ui-panel-blur);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-r-md);
-    color: var(--ui-text-1);
     font-family: var(--ui-font);
     font-size: var(--ui-fs-sm);
+    padding: var(--ui-s4) var(--ui-s5);
+    max-height: 80vh;
+    /* a couple of pixels of label was enough to put a scrollbar along the
+       bottom of the list */
+    overflow-x: hidden;
 }
 
 /* ---- the open layer list: a dropdown under its button -------------------
@@ -2028,10 +1985,8 @@ select:focus-visible {
    right-aligned to the button, the way the settings panel sits under the
    cog. Selectors carry .ol-control and the activation-mode class to outrank
    the library's own .shown rules. */
-.layer-switcher {
-    --ui-layer-panel-w: calc(250px * var(--SCALE));
-}
-
+/* one width shared by the layer list and the OpenAIP panel beside it */
+.layer-switcher,
 #openaip_vector_panel {
     --ui-layer-panel-w: calc(250px * var(--SCALE));
 }
@@ -2122,12 +2077,7 @@ html:not(.is-mobile-layout) #openaip_vector_panel {
     display: block;
     float: none;
     margin: 0;
-    font-size: var(--ui-fs-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     line-height: var(--ui-lh-tight);
-    color: var(--ui-text-3);
 }
 
 #selected_infoblock .infoData {
@@ -2141,14 +2091,17 @@ html:not(.is-mobile-layout) #openaip_vector_panel {
     overflow-wrap: anywhere;
 }
 
-/* ---- photo: full width, credit over the image -------------------------- */
+/* ---- photo: full width, credit over the image --------------------------
+   A 16:9 box held from the start (see "reserve the space" below) with the
+   image cover-fitted into it. */
 #selected_infoblock #photo_container {
     position: relative;
-    /* the desktop path sets a pixel height from the panel width; the image's
-       own aspect ratio should decide it so nothing is letterboxed */
     height: auto !important;
     margin: 0;
     line-height: 0;
+    aspect-ratio: 16 / 9;
+    background-color: var(--ui-surface-2);
+    overflow: hidden;
 }
 
 #selected_infoblock #selected_photo {
@@ -2156,11 +2109,18 @@ html:not(.is-mobile-layout) #openaip_vector_panel {
     text-align: center;
 }
 
+#selected_infoblock #selected_photo,
+#selected_infoblock #selected_photo a {
+    display: block;
+    height: 100%;
+}
+
 #selected_infoblock #selected_photo img {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
     border-radius: 0;
+    object-fit: cover;
 }
 
 #selected_infoblock #copyrightInfo {
@@ -2180,7 +2140,7 @@ html:not(.is-mobile-layout) #openaip_vector_panel {
 
 /* identity block sits directly under the photo with no extra frame */
 #selected_infoblock #reg_info {
-    padding: 0 var(--ui-s5) var(--ui-s4);
+    padding: var(--ui-s4) var(--ui-s5);
 }
 
 /* the one label/value pair outside any group, which had no inset at all */
@@ -2213,12 +2173,6 @@ html:not(.is-mobile-layout) #openaip_vector_panel {
     top: var(--ui-s5);
     bottom: var(--ui-s5);
     height: auto;
-    border-radius: var(--ui-r-md);
-    border: 1px solid var(--ui-border);
-    background-color: var(--ui-panel-bg);
-    -webkit-backdrop-filter: var(--ui-panel-blur);
-    backdrop-filter: var(--ui-panel-blur);
-    box-shadow: var(--ui-shadow-2);
     overflow: hidden;
     z-index: var(--ui-z-panel);
 }
@@ -2231,40 +2185,14 @@ html:not(.is-mobile-layout) #openaip_vector_panel {
     scrollbar-color: var(--ui-border-strong) transparent;
 }
 
-/* bands span the whole panel, and sit 1px apart so they read as one block */
-.ib-stats {
-    margin: 0 0 1px;
-    border-radius: 0;
-}
-
-.ib-stats-two {
-    margin-bottom: var(--ui-s4);
-}
-
-#selected_infoblock #photo_container {
-    margin: 0;
-}
-
-/* text keeps one inset */
-#selected_infoblock #reg_info {
-    padding: var(--ui-s4) var(--ui-s5);
-}
-
-
-
 #selected_infoblock #photo_block {
     margin-bottom: var(--ui-s4);
 }
 
-/* the History toggle is a collapsible header like the groups; it was a
-   full-width grey button with an emoji plus/minus */
-
-
-
-
 /* second stat band: two fields wide instead of three */
 .ib-stats-two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: var(--ui-s4);
 }
 
 /* these two carry prose rather than numbers, so they wrap instead of
@@ -2385,7 +2313,8 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
        controls into a tall narrow column */
     width: max-content;
     max-width: calc(100% - var(--ib-offset, 0px) - var(--ui-s7));
-    padding: var(--ui-s4) var(--ui-s5);
+    /* extra on the right: room for the close control */
+    padding: var(--ui-s4) calc(var(--ui-s5) + var(--ui-s7)) var(--ui-s4) var(--ui-s5);
 }
 
 /* one cluster per thing being controlled: the day, the leg, the speed */
@@ -2402,11 +2331,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 }
 
 .history-label {
-    font-size: var(--ui-fs-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ui-text-3);
     white-space: nowrap;
 }
 
@@ -2449,18 +2373,11 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
     left: calc(50% + var(--ib-offset, 0px) / 2);
     right: auto;
     transform: translateX(-50%);
-    bottom: calc(24px * var(--SCALE));
+    bottom: var(--ui-s7);
     width: auto;
     max-width: calc(100% - var(--ib-offset, 0px) - var(--ui-s7));
     height: auto;
     padding: var(--ui-s4) var(--ui-s6);
-    background: var(--ui-panel-bg);
-    -webkit-backdrop-filter: var(--ui-panel-blur);
-    backdrop-filter: var(--ui-panel-blur);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-r-md);
-    box-shadow: var(--ui-shadow-2);
-    color: var(--ui-text-1);
     font-family: var(--ui-font);
     font-size: var(--ui-fs-sm);
     z-index: var(--ui-z-panel);
@@ -2537,14 +2454,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
     color: var(--ui-text-1);
 }
 
-/* room for the close control */
-.history-panel {
-    padding-right: calc(var(--ui-s5) + 24px * var(--SCALE));
-}
-
-/* This line carries either "Legs: All" or "No Data available for
-   2026-08-25"; without a floor the whole panel resized every time you paged
-   a day. Sized to the longer string. */
 /* #leg_sel carries either "Legs: All" or "No Data available for 2026-08-25",
    so the cluster needs a floor or the panel resized every time you paged a
    day. The floor is on the cluster rather than the text, so the arrows stay
@@ -2612,12 +2521,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
     justify-self: stretch;
 }
 
-.is-mobile-layout #hourSelect,
-.is-mobile-layout #minuteSelect,
-.is-mobile-layout #replaySpeedSelect {
-    width: 100%;
-}
-
 .is-mobile-layout #replayBar p {
     justify-self: start;
 }
@@ -2630,22 +2533,7 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
    practice - with a pulse in the empty space until an image is there.
    ========================================================================== */
 
-#selected_infoblock #photo_container {
-    aspect-ratio: 16 / 9;
-    background-color: var(--ui-surface-2);
-    overflow: hidden;
-}
-
-#selected_infoblock #selected_photo,
-#selected_infoblock #selected_photo a {
-    display: block;
-    height: 100%;
-}
-
-#selected_infoblock #selected_photo img {
-    height: 100%;
-    object-fit: cover;
-}
+/* (the box itself, aspect-ratio and cover-fit, is in the photo rules above) */
 
 /* the waiting state: a slow pulse rather than a spinner, so it reads as
    "something is coming" without drawing the eye */
@@ -2698,14 +2586,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
    Both onto the panel language, at the OpenAIP sizes.
    ========================================================================== */
 
-.layer-switcher .panel {
-    padding: var(--ui-s4) var(--ui-s5);
-    max-height: 80vh;
-    /* a couple of pixels of label was enough to put a scrollbar along the
-       bottom of the list */
-    overflow-x: hidden;
-}
-
 .layer-switcher ul {
     margin: 0;
     padding-left: 0;
@@ -2743,11 +2623,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 
 .layer-switcher li.group > label {
     flex: 1 0 100%;
-    font-size: var(--ui-fs-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ui-text-3);
     border-bottom: 1px solid var(--ui-border);
     padding-bottom: var(--ui-s1);
     margin-top: var(--ui-s4);
@@ -2774,13 +2649,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 #openaip_vector_panel {
     box-sizing: border-box;
     padding: var(--ui-s4) var(--ui-s5);
-    background-color: var(--ui-panel-bg);
-    -webkit-backdrop-filter: var(--ui-panel-blur);
-    backdrop-filter: var(--ui-panel-blur);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-r-md);
-    box-shadow: var(--ui-shadow-2);
-    color: var(--ui-text-1);
     font-family: var(--ui-font);
     z-index: var(--ui-z-panel);
     max-height: 80vh;
@@ -2794,11 +2662,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 }
 
 .openaip-panel-section {
-    font-size: var(--ui-fs-xs);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ui-text-3);
     border-bottom: 1px solid var(--ui-border);
     margin-top: var(--ui-s4);
     margin-bottom: var(--ui-s2);
