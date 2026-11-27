@@ -282,8 +282,6 @@ let openAIPVectorFillOpacity = 8; // slider value (1–10)
 
 let carto_api_key = null;
 
-let pf_data = ["chunks/pf.json"]
-
 let mapOrientation = 0; // This determines what is up, normally north (0 degrees)
 
 // NO LONGER USED
@@ -340,7 +338,6 @@ let imageConfigText = "";
 
 let flightawareLinks = false;
 let shareBaseUrl = false;
-let planespottersLinks = false;
 
 // show links to various registration websites (not all countries)
 let registrationLinks = true;
@@ -425,9 +422,6 @@ let routeApiUrl = "https://adsb.im/api/0/routeset";
 // alternative: "https://api.adsb.lol/api/0/routeset";
 // routeApiUrl = ""; // to disable route API so it can't be enabled by a website visitor
 let debugRoute = false; // bunch of debugging console output for route api
-
-// show a link to jetphotos, only works if planespottersAPI is disabled
-let jetphotoLinks = false;
 
 let showSil = false;
 // this shows small pictures in the details but they need to be provided by the user in the folder /usr/local/share/tar1090/aircraft_sil

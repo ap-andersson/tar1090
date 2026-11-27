@@ -18,7 +18,6 @@ let RefreshInterval = 1000;
 let globeSimLoad = 6;
 let aggregator = false;
 let enable_uat = false;
-let enable_pf_data = false;
 let HistoryChunks = false;
 let nHistoryItems = 0;
 let HistoryItemsLoaded;
@@ -574,12 +573,6 @@ if (uuid != null) {
 
         haveTraces = Boolean(data.haveTraces || data.globeIndexGrid);
 
-        if (data.readsb) {
-            jQuery("#decoder_pre").text("decoder:");
-            jQuery("#decoder_link").text("readsb");
-            jQuery("#decoder_link").attr("href", "https://github.com/wiedehopf/readsb#readsb");
-        }
-
         if (heatmap || replay || filterUuid) {
             if (replay && data.globeIndexGrid != null)
                 globeIndex = 1;
@@ -613,7 +606,6 @@ if (uuid != null) {
                     nHistoryItems = 0;
                 }
                 enable_uat = (data.enable_uat == "true");
-                enable_pf_data = (data.pf_data == "true");
                 if (enable_uat)
                     console.log("UAT/978 enabled!");
                 get_history();

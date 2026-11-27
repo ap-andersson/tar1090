@@ -294,7 +294,6 @@ ColorByAlt = {
 //shareBaseUrl = 'https://globe.adsb.fi/';
 //shareBaseUrl = 'https://globe.airplanes.live/';
 //shareBaseUrl = 'https://globe.adsbexchange.com/';
-// planespottersLinks = false;
 
 // show links to various registration websites (not all countries)
 // registrationLinks = true;
@@ -370,9 +369,6 @@ HideCols = [
 // routeApiUrl = "https://adsb.im/api/0/routeset";
 // routeApiUrl = "https://api.adsb.lol/api/0/routeset";
 // routeApiUrl = ""; // to disable route API so it can't be enabled by a website visitor
-
-// show a link to jetphotos, only works if planespottersAPI is disabled
-// jetphotoLinks = false;
 
 // showSil = false;
 // this shows small pictures in the details but they need to be provided by the user in the folder /usr/local/share/tar1090/aircraft_sil

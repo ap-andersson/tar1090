@@ -335,6 +335,11 @@
 }
 
 /* numeric input without the browser stepper */
+/* style.css paints this one by id, which outranks .ui-input */
+#histDatePicker.ui-input {
+    background: var(--ui-surface-0);
+}
+
 .ui-input-num {
     width: calc(56px * var(--SCALE));
     text-align: right;
@@ -1341,55 +1346,6 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     box-shadow: var(--ui-focus-ring);
 }
 
-/* ---- tabs --------------------------------------------------------------
-   Replaces jQuery UI tabs. The markup is still a <ul> of links, so these
-   rules undo the list formatting and make the links read as a button row. */
-.ui-tablist {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ui-s2);
-    margin: 0 0 var(--ui-s3);
-    padding: 0;
-    list-style: none;
-}
-
-.ui-tablist > li {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.ui-tab {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--ui-control-h);
-    padding: 0 var(--ui-s4);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-r-sm);
-    background-color: var(--ui-surface-2);
-    color: var(--ui-text-2);
-    font-size: var(--ui-fs-sm);
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.ui-tab:hover {
-    background-color: var(--ui-surface-3);
-    color: var(--ui-text-1);
-}
-
-.ui-tab:focus-visible {
-    outline: none;
-    box-shadow: var(--ui-focus-ring);
-}
-
-.ui-tab.is-on {
-    background-color: var(--ui-accent);
-    border-color: var(--ui-accent);
-    color: var(--ui-on-accent);
-}
-
 /* ---- reorderable list (table columns) ---------------------------------- */
 .ui-reorder-list {
     margin: 0;
@@ -1410,8 +1366,9 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
 }
 
 /* source and flag filter chips; these <li>s carry an inline background colour
-   from the altitude palette, so only the text colour is set here */
-.filterItem {
+   from the source palette, so only the text colour is set here. Scoped to
+   .buttonFilter to outrank style.css's `.buttonFilter li` colour. */
+.buttonFilter .filterItem {
     color: var(--ui-text-1);
 }
 
@@ -2859,7 +2816,10 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
     accent-color: var(--ui-accent);
 }
 
-.openaip-opacity-label,
+.openaip-opacity-label {
+    font-size: var(--ui-fs-xs);
+    color: var(--ui-text-3);
+}
 
 /* nested inside the layer list on a phone: no frame of its own */
 .is-mobile-layout #openaip_vector_panel {

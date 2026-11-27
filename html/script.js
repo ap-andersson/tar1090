@@ -49,7 +49,6 @@ let FollowSelected = false;
 let followPos = [];
 let loadStart = new Date().getTime();
 let mapResizeTimeout;
-let pointerMoveTimeout;
 let iconSize = 1;
 let debugTracks = false;
 let verboseUpdateTrack = false;
@@ -177,7 +176,6 @@ g.zoomLvlCache;
 let TrackedAircraft = 0;
 let globeTrackedAircraft = 0;
 let TrackedAircraftPositions = 0;
-let TrackedHistorySize = 0;
 let aircraftShown = 0;
 
 let SitePosition = null;
@@ -2920,9 +2918,6 @@ function initMap() {
     g.zoomLvl = Number(lopaStore['zoomLvl']) || DefaultZoomLvl;
     g.zoomLvlCache = g.zoomLvl;
 
-    // always hide this, it really only shows the number of positions saved
-    jQuery('#dump1090_total_history_td').hide();
-
     if ((globeIndex && aggregator) || filterUuid) {
         jQuery('#dump1090_message_rate_td').hide();
     }
@@ -3632,7 +3627,7 @@ function refreshSelected() {
 
     // The route line lives in the summary header now, so an aircraft with no
     // route reads better with the line absent than with "n/a" under the
-    // callsign. #routeRow used to track only whether the setting was on.
+    // callsign.
     if (useRouteAPI && selected.routeString) {
         setSelectedRoute(selected.routeString);
         jQuery('#selected_route').attr('title', selected.routeVerbose);
@@ -3728,8 +3723,6 @@ function refreshSelected() {
 
     setSelectedIcao();
 
-    jQuery('#selected_pf_info').updateText((selected.pfRoute ? selected.pfRoute : "") );
-    //+" "+ (selected.pfFlightno ? selected.pfFlightno : "")
     jQuery('#airframes_post_icao').attr('value',selected.icao);
     jQuery('#selected_track1').updateText(format_track_brief(selected.track));
     jQuery('#selected_track2').updateText(format_track_brief(selected.track));
@@ -3789,7 +3782,6 @@ function refreshSelected() {
         jQuery('#selected_message_count').updateText(selected.messages);
     }
     jQuery('#selected_message_rate').updateText((selected.messageRate != null) ? (selected.messageRate.toFixed(1)) : "n/a");
-    jQuery('#selected_photo_link').html(getPhotoLink(selected));
 
     jQuery('#selected_altitude_geom1').updateText(format_altitude_long(adjust_geom_alt(selected.alt_geom, selected.position), selected.geom_rate, DisplayUnits));
     jQuery('#selected_altitude_geom2').updateText(format_altitude_long(adjust_geom_alt(selected.alt_geom, selected.position), selected.geom_rate, DisplayUnits));
@@ -4236,14 +4228,11 @@ function refreshFeatures() {
 
         TrackedAircraft = 0;
         TrackedAircraftPositions = 0;
-        TrackedHistorySize = 0;
 
         ctime && console.time("inView");
         let pList = []; // list of planes that might go in the table and need sorting
         for (let i = 0; i < g.planesOrdered.length; ++i) {
             const plane = g.planesOrdered[i];
-
-            TrackedHistorySize += plane.history_size;
 
             if (tableInView) {
                 if (plane.visible)
@@ -4325,7 +4314,6 @@ function refreshFeatures() {
         ctime && console.timeEnd("modTRs");
 
         global.refreshPageTitle();
-        jQuery('#dump1090_total_history').updateText(TrackedHistorySize);
         jQuery('#dump1090_message_rate').updateText(MessageRate === null ? 'n/a' : MessageRate.toFixed(1));
         jQuery('#dump1090_total_ac').updateText(globeIndex ? globeTrackedAircraft : TrackedAircraft);
         jQuery('#dump1090_total_ac_positions').updateText(TrackedAircraftPositions);
@@ -4468,9 +4456,9 @@ function refreshFeatures() {
     // ---- table sorting end ----
     //
 
-    // Column order and visibility. Reordering is up/down buttons rather than
-    // jQuery UI sortable's drag: it matches the label picker, and dragging a
-    // list item inside a scrolling panel is unreliable on touch.
+    // Column order and visibility. Up/down buttons rather than drag: it
+    // matches the label picker, and dragging inside a scrolling panel is
+    // unreliable on touch.
     const COL_PREFIX = 'dd_';
 
     function moveColumn(id, delta) {
@@ -4925,7 +4913,7 @@ function showMap() {
         updateMapSize();
         return;
     }
-    jQuery('#sidebar_container').width(loStore['sidebar_width']).css('margin-left', '0');
+    jQuery('#sidebar_container').width(loStore['sidebar_width']);
     jQuery("#map_container").show()
     mapIsVisible = true;
     jQuery("#toggle_sidebar_control").show();
@@ -4992,9 +4980,10 @@ function applyLayoutMode(force) {
             sidebar.toggle(sidebarWanted, 'noSave');
     }
 
-    if (mode == 'desktop' && sidebarWanted && !mapIsVisible && loadFinished) {
-        // the phone opens the sidebar fullscreen; a wide screen wants the split
-        // view back rather than a table covering the whole window
+    if (mode == 'desktop' && !mapIsVisible && loadFinished) {
+        // the phone opens the sidebar fullscreen; a wide screen wants the map
+        // back - split view if the sidebar is wanted, otherwise map only.
+        // Gating this on sidebarWanted left a blank window when it wasn't.
         showMap();
     }
 
@@ -5116,41 +5105,15 @@ function adjustInfoBlock() {
     }
 
     if (SelectedPlane && toggles['enableInfoblock'].state) {
-
-        if (!mapIsVisible)
-            jQuery("#sidebar_container").css('margin-left', '140pt');
-        //jQuery('#sidebar_canvas').css('margin-bottom', jQuery('#selected_infoblock').height() + 'px');
-        //
-        // There used to be a compact mode here that cut the block to 290px and
-        // hid the type description whenever the map was narrower than three
-        // panel widths. That suited a box floating over the map; the block is
-        // a docked full-height column now, and shrinking it just left the
-        // panel truncated mid-content. Widening the panel to 330px was enough
-        // to trip it on an ordinary window.
         jQuery('#selected_infoblock').css('height', '');
-        jQuery('#credits').css('bottom', '');
-        jQuery('#credits').css('left', '');
-
         jQuery('#selected_infoblock').show();
         // its left inset plus its width: where the panel's right edge lands
         setInfoblockOffset(infoBlockWidth * globalScale + 12);
     } else {
-        if (!mapIsVisible)
-            jQuery("#sidebar_container").css('margin-left', '0');
-        //jQuery('#sidebar_canvas').css('margin-bottom', 0);
-
-        jQuery('#credits').css('bottom', '');
-        jQuery('#credits').css('left', '');
-
         jQuery('#selected_infoblock').hide();
         setInfoblockOffset(0);
     }
-
-    // The photo used to be sized here in pixels, derived from the panel width,
-    // with the container given a fixed 0.78 aspect. CSS sizes it now - full
-    // container width, height from the image's own aspect - so a photo that
-    // isn't 0.78 is no longer letterboxed, and the inline width no longer
-    // beats the stylesheet.
+    // the photo is sized by CSS (ui.css), not here
 }
 
 function initializeUnitsSelector() {
@@ -5244,10 +5207,8 @@ function filterBlockedMLAT(switchFilter) {
     PlaneFilter.blockedMLAT = blockedMLATFilter;
 }
 
-// Toggle chips, replacing jQuery UI selectable. That widget is a lasso
-// selector, and both call sites coerced it into toggle behaviour by forcing
-// ctrlKey true on every selectablestart - so treat them as what they are.
-// assign() is handed the new selection on every click and applies it.
+// Toggle chips: each click flips one, and assign() is handed the new
+// selection to apply.
 function initFilterChips(selector, values, assign) {
     const list = jQuery(selector);
     if (!list.length)
@@ -5270,9 +5231,8 @@ function initFilterChips(selector, values, assign) {
     });
 }
 
-// Drag the splitter to resize the sidebar, replacing jQuery UI resizable.
-// Pointer events cover mouse and touch in one path, and pointer capture keeps
-// the drag alive when the cursor leaves the 8px handle.
+// Drag the splitter to resize the sidebar. Pointer events cover mouse and
+// touch in one path.
 function initSidebarResize() {
     const splitter = document.getElementById('splitter');
     const sidebar = document.getElementById('sidebar_container');
@@ -5322,11 +5282,8 @@ function initSidebarResize() {
     window.addEventListener('pointercancel', onEnd);
 }
 
-// Native <input type="date"> in place of the jQuery UI datepicker. Both call
-// sites used dateFormat "yy-mm-dd", which is the value format a date input
-// already uses, so nothing needs converting. The onMobile disable/enable
-// dance existed to stop the jQuery popup fighting the on-screen keyboard and
-// has no equivalent need here.
+// Native <input type="date">; its value is already "yyyy-mm-dd", the format
+// the call sites expect.
 function initDatePicker(selector, onSelect) {
     const el = jQuery(selector);
     if (!el.length)
@@ -5387,12 +5344,10 @@ function initSidebarPopovers() {
     });
 }
 
-// Native <input type="range"> in place of the jQuery UI slider. The option
-// names match what the old widget took, so call sites read the same:
+// Native <input type="range"> with slider-style options:
 //   slide  -> the input event, continuous while dragging
 //   change -> the change event, on release
-// Unlike jQuery UI, setting the value programmatically fires nothing, which
-// is what the old replayJumpEnabled guard existed to fake.
+// Setting the value programmatically fires neither.
 function initRange(selector, opts) {
     const el = jQuery(selector);
     if (!el.length)
@@ -5417,9 +5372,7 @@ function initRange(selector, opts) {
 // A native range moves its thumb the instant .value is written, so a
 // background writer will drag the thumb out from under the pointer. That is
 // what made the replay hour and minute sliders snap back to the current time:
-// replayStep -> replaySetTimeHint writes them on every tick. jQuery UI's
-// slider hid this, because it recomputed its handle from the pointer on the
-// next move.
+// replayStep -> replaySetTimeHint writes them on every tick.
 const rangeDragging = new Set();
 const rangeTouchedUntil = new WeakMap();
 const RANGE_GRACE_MS = 750;
@@ -6302,20 +6255,6 @@ function getFlightAwareModeSLink(code, ident, linkText) {
     return "";
 }
 
-function getPhotoLink(ac) {
-    if (jetphotoLinks) {
-        if (ac.registration == null || ac.registration == "")
-            return "";
-        return "<a class=\"link\" target=\"_blank\" href=\"https://www.jetphotos.com/photo/keyword/" + ac.registration.replace(/[^0-9a-z]/ig,'') + "\" rel=\"noreferrer\">Jetphotos</a>";
-    } else if (flightawareLinks) {
-        if (ac.registration == null || ac.registration == "")
-            return "";
-        return "<a class=\"link\" target=\"_blank\" href=\"https://flightaware.com/photos/aircraft/" + ac.registration.replace(/[^0-9a-z]/ig,'') + "\" rel=\"noreferrer\">FA Photos</a>";
-    } else if (showPictures) {
-        return "<a class=\"link\" target=\"_blank\" href=\"https://www.planespotters.net/hex/" + ac.icao.toUpperCase() + "\" rel=\"noreferrer\">View on g.planespotters</a>";
-    }
-}
-
 // takes in an elemnt jQuery path and the OL3 layer name and toggles the visibility based on clicking it
 function toggleLayer(element, layer) {
     // set initial checked status
@@ -6365,36 +6304,6 @@ function setOpenAIPFillOpacity(value) {
             lyr.changed();
         }
     });
-}
-
-let fetchingPf = false;
-function fetchPfData() {
-    if (fetchingPf)
-        return;
-    fetchingPf = true;
-    for (let i in pf_data) {
-        const req = jQuery.ajax({ url: pf_data[i],
-            dataType: 'json' });
-        jQuery.when(req).done(function(data) {
-            for (let i in g.planesOrdered) {
-                const plane = g.planesOrdered[i];
-                const ac = data.aircraft[plane.icao.toUpperCase()];
-                if (!ac) {
-                    continue;
-                }
-                plane.pfRoute = ac.route;
-                plane.pfMach = ac.mach;
-                plane.pfFlightno = ac.flightno;
-                if (!plane.registration && ac.reg && ac.reg != "????" && ac.reg != "z.NO-REG")
-                    plane.registration = ac.reg;
-                if (!plane.icaoType && ac.type && ac.type != "????" && ac.type != "ZVEH") {
-                    plane.icaoType = ac.type;
-                    plane.setTypeData();
-                }
-            }
-            fetchingPf = false;
-        });
-    }
 }
 
 function solidGoldT(arg) {
@@ -9022,7 +8931,6 @@ function showReplayBar(){
     } else {
         jQuery("#replayBar").show();
         jQuery("#replayBar").css('display', 'grid');
-        // the bar floats over the map now; it used to occupy the bottom 100px
         if (!replay) {
             replay = replayDefaults(new Date());
         }
