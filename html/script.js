@@ -1344,7 +1344,7 @@ function earlyInitPage() {
         buttonActive('#P', noVanish);
     }
 
-    initTabs('#tabs', 'active_tab');
+    initSidebarPopovers();
 
     // Set page basics
     document.title = PageName;
@@ -1366,22 +1366,30 @@ function earlyInitPage() {
         loStore['sidebar_width'] = jQuery('#sidebar_container').width();
     });
 
+    // The sidebar is a card floating over the map: the map canvas reaches
+    // back under it by the container's width (see #map_canvas in ui.css).
+    // offsetWidth is 0 while it is hidden, so show/hide is covered too.
+    if (window.ResizeObserver) {
+        const sidebarEl = document.getElementById('sidebar_container');
+        new ResizeObserver(function() {
+            document.documentElement.style.setProperty('--sb-offset', sidebarEl.offsetWidth + 'px');
+            updateMapSize();
+        }).observe(sidebarEl);
+    }
+
     // Set up event handlers for buttons
-    jQuery("#expand_sidebar_control").click(expandSidebar);
     jQuery("#shrink_sidebar_control").click(showMap);
 
     jQuery("#altimeter_form").submit(onAltimeterChange);
     jQuery("#altimeter_set_standard").click(onAltimeterSetStandard);
     jQuery("#altimeter_set_selected").click(onAltimeterSetSelected);
 
-    // Set up altitude filter button event handlers and validation options
+    // Filters apply as they change - no Filter / Reset buttons. A text
+    // field applies on Enter or when it loses focus with a new value.
     jQuery("#altitude_filter_form").submit(onFilterByAltitude);
-    jQuery("#source_filter_form").submit(updateSourceFilter);
-    jQuery("#flag_filter_form").submit(updateFlagFilter);
-
+    jQuery("#altitude_filter_min, #altitude_filter_max").on('change', onFilterByAltitude);
     jQuery("#altitude_filter_reset_button").click(onResetAltitudeFilter);
-    jQuery("#source_filter_reset_button").click(onResetSourceFilter);
-    jQuery("#flag_filter_reset_button").click(onResetFlagFilter);
+    jQuery("#filters_reset_all").click(resetAllFilters);
 
     // Initialize other controls
     jQuery("#search_form").submit(onSearch);
@@ -1670,7 +1678,6 @@ jQuery('#selected_altitude_geom1')
         setState: function (state) {
             if (state) {
                 jQuery("#sidebar_container").show();
-                jQuery("#expand_sidebar_control").show();
                 jQuery("#toggle_sidebar_button").removeClass("show_sidebar");
                 jQuery("#toggle_sidebar_button").addClass("hide_sidebar");
                 if (!g.sidebar_initiated) {
@@ -1698,7 +1705,6 @@ jQuery('#selected_altitude_geom1')
             } else {
                 if (loadFinished) {
                     jQuery("#sidebar_container").hide();
-                    jQuery("#expand_sidebar_control").hide();
                     jQuery("#toggle_sidebar_button").removeClass("hide_sidebar");
                     jQuery("#toggle_sidebar_button").addClass("show_sidebar");
                 }
@@ -1816,20 +1822,20 @@ jQuery('#selected_altitude_geom1')
     }
 }
 
+// a swatch per source, in the same colours as the table's row stripes
 function initLegend(colors) {
     let html = '';
-    html += '<div class="legendTitle" style="background-color:' + colors['adsb'] + ';">ADS-B</div>';
-    html += '<div class="legendTitle" style="background-color:' + colors['uat'] + ';">UAT / ADS-R</div>';
-    html += '<div class="legendTitle" style="background-color:' + colors['mlat'] + ';">MLAT</div>';
-    html += '<br>';
-    html += '<div class="legendTitle" style="background-color:' + colors['tisb'] + ';">TIS-B</div>';
+    html += '<div class="legendTitle" style="--src:' + colors['adsb'] + ';">ADS-B</div>';
+    html += '<div class="legendTitle" style="--src:' + colors['uat'] + ';">UAT / ADS-R</div>';
+    html += '<div class="legendTitle" style="--src:' + colors['mlat'] + ';">MLAT</div>';
+    html += '<div class="legendTitle" style="--src:' + colors['tisb'] + ';">TIS-B</div>';
     if (!globeIndex)
-        html += '<div class="legendTitle" style="background-color:' + colors['modeS'] + ';">Mode-S</div>';
+        html += '<div class="legendTitle" style="--src:' + colors['modeS'] + ';">Mode-S</div>';
     if (globeIndex)
-        html += '<div class="legendTitle" style="background-color:' + colors['other'] + ';">Other</div>';
+        html += '<div class="legendTitle" style="--src:' + colors['other'] + ';">Other</div>';
     if (aiscatcher_server)
-        html += '<div class="legendTitle" style="background-color:' + colors['ais'] + ';">AIS</div>';
-    html += '<div class="legendTitle" style="background-color:' + colors['adsc'] + `;">${jaeroLabel}</div>`;
+        html += '<div class="legendTitle" style="--src:' + colors['ais'] + ';">AIS</div>';
+    html += '<div class="legendTitle" style="--src:' + colors['adsc'] + `;">${jaeroLabel}</div>`;
 
     document.getElementById('legend').innerHTML = html;
 }
@@ -1856,7 +1862,9 @@ function initSourceFilter(colors) {
     document.getElementById('sourceFilter').innerHTML = html;
 
     initFilterChips("#sourceFilter", sources, function (picked) {
-        sourcesFilter = picked;
+        // nothing picked means no filter, not "match nothing"
+        sourcesFilter = picked.length ? picked : null;
+        updateSourceFilter();
     });
 }
 
@@ -1874,7 +1882,8 @@ function initFlagFilter(colors) {
     document.getElementById('flagFilter').innerHTML = html;
 
     initFilterChips("#flagFilter", flagFilterValues, function (picked) {
-        flagFilter = picked;
+        flagFilter = picked.length ? picked : null;
+        updateFlagFilter();
     });
 }
 
@@ -3035,6 +3044,11 @@ function initMap() {
 
 
 
+    // the table marks the source with a thin stripe on dark rows rather than
+    // filling the row, so it wants the saturated 'selected' shades - the
+    // pastels disappear at stripe width
+    tableStripeColors = JSON.parse(JSON.stringify(tableColors.selected));
+
     tableColorsDark = JSON.parse(JSON.stringify(tableColors));
     let darkVals = Object.values(tableColorsDark);
     for (let i in ['selected', 'unselected']) {
@@ -3050,7 +3064,7 @@ function initMap() {
     }
     tableColors = tableColorsDark;
 
-    initLegend(tableColors.unselected);
+    initLegend(tableStripeColors);
 
     initFilters();
 
@@ -4275,23 +4289,21 @@ function refreshFeatures() {
 
             if (now - plane.refreshTR > 5 || plane.selected != plane.selectCache) {
                 plane.refreshTR = now;
-                let colors = tableColors.unselected;
-                let bgColor = "#F8F8F8"
+                // rows stay the panel colour; the source is a stripe down the
+                // left edge (--src, drawn in ui.css) and selection a class.
+                // Emergency squawks still fill the whole row.
+                const stripe = (plane.dataSource && tableStripeColors[plane.dataSource]) || 'transparent';
+                let rowStyle = "--src: " + stripe + ";";
+                if (plane.squawk in tableColors.special)
+                    rowStyle += " background-color: " + tableColors.special[plane.squawk] + "; color: black;";
 
+                if (plane.selectCache != plane.selected)
+                    plane.tr.classList.toggle('is-selected', !!plane.selected);
                 plane.selectCache = plane.selected;
-                if (plane.selected)
-                    colors = tableColors.selected;
 
-                if (plane.dataSource && plane.dataSource in colors)
-                    bgColor = colors[plane.dataSource];
-
-                if (plane.squawk in tableColors.special) {
-                    bgColor = tableColors.special[plane.squawk];
-                    plane.bgColorCache = bgColor;
-                    plane.tr.style = "background-color: " + bgColor + "; color: black;";
-                } else if (plane.bgColorCache != bgColor) {
-                    plane.bgColorCache = bgColor;
-                    plane.tr.style = "background-color: " + bgColor + ";";
+                if (plane.bgColorCache != rowStyle) {
+                    plane.bgColorCache = rowStyle;
+                    plane.tr.style = rowStyle;
                 }
 
                 for (let cell in activeCols) {
@@ -4905,7 +4917,6 @@ function showMap() {
         jQuery("#map_container").show();
         mapIsVisible = true;
         jQuery("#toggle_sidebar_control").show();
-        jQuery("#expand_sidebar_control").hide();
         jQuery("#shrink_sidebar_control").hide();
         jQuery("#toggle_sidebar_button").removeClass("hide_sidebar").addClass("show_sidebar");
         // Keep toggle state in sync without triggering setState again
@@ -5236,8 +5247,7 @@ function filterBlockedMLAT(switchFilter) {
 // Toggle chips, replacing jQuery UI selectable. That widget is a lasso
 // selector, and both call sites coerced it into toggle behaviour by forcing
 // ctrlKey true on every selectablestart - so treat them as what they are.
-// Like the old stop handler, this only records the selection; a separate
-// Apply control pushes it into PlaneFilter.
+// assign() is handed the new selection on every click and applies it.
 function initFilterChips(selector, values, assign) {
     const list = jQuery(selector);
     if (!list.length)
@@ -5290,7 +5300,8 @@ function initSidebarResize() {
             return;
         dragging = false;
         document.body.classList.remove('is-resizing');
-        loStore['sidebar_width'] = Math.round(sidebar.getBoundingClientRect().width);
+        // content width, which is what jQuery's .width() restores it from
+        loStore['sidebar_width'] = Math.round(jQuery(sidebar).width());
         updateMapSize();
     }
 
@@ -5332,56 +5343,47 @@ function setDatePickerValue(selector, dateString) {
     jQuery(selector).val(dateString);
 }
 
-// Tabs, replacing jQuery UI's. Keeps its markup shape - a <ul> of links whose
-// href names the panel - so the HTML did not have to change. Collapsible like
-// the old widget: clicking the open tab closes it, which stores index -1.
-function initTabs(selector, storeKey) {
-    const root = jQuery(selector);
-    if (!root.length)
+// The sidebar toolbar's Jump / Filters / Columns dropdowns. One open at a
+// time; a second click on its button, Escape, or a click anywhere outside
+// the toolbar closes it.
+function initSidebarPopovers() {
+    const buttons = jQuery('#tabs [data-sb-pop]');
+    if (!buttons.length)
         return;
 
-    const links = root.find('> ul > li > a');
-    const panels = links.map(function() {
-        return jQuery(this.getAttribute('href'));
-    }).get();
-
-    root.find('> ul').addClass('ui-tablist').attr('role', 'tablist');
-    links.addClass('ui-tab').attr('role', 'tab');
-
-    function show(index, save) {
-        links.each(function(i) {
-            const on = (i == index);
-            jQuery(this).toggleClass('is-on', on).attr('aria-selected', on ? 'true' : 'false');
+    function close() {
+        buttons.each(function() {
+            jQuery(this).removeClass('is-on').attr('aria-expanded', 'false');
+            jQuery(this.getAttribute('data-sb-pop')).removeClass('is-open');
         });
-        panels.forEach(function(panel, i) {
-            panel.toggle(i == index);
-        });
-        if (save && storeKey)
-            loStore[storeKey] = index;
     }
 
-    let active = 0;
-    if (storeKey && loStore[storeKey] != undefined) {
-        const stored = parseInt(loStore[storeKey]);
-        if (!isNaN(stored) && stored >= -1 && stored < links.length)
-            active = stored;
-    }
-    show(active, false);
-
-    links.on('click', function(e) {
+    buttons.on('click', function(e) {
         e.preventDefault();
-        const i = links.index(this);
-        show(jQuery(this).hasClass('is-on') ? -1 : i, true);
+        const wasOpen = jQuery(this).hasClass('is-on');
+        close();
+        if (wasOpen)
+            return;
+        const pop = jQuery(this.getAttribute('data-sb-pop'));
+        jQuery(this).addClass('is-on').attr('aria-expanded', 'true');
+        pop.addClass('is-open');
+        // a single text field is what you opened it for
+        const inputs = pop.find('input[type=text]');
+        if (inputs.length == 1)
+            inputs.trigger('focus');
     });
 
-    links.on('keydown', function(e) {
-        const delta = (e.key == 'ArrowRight') ? 1 : (e.key == 'ArrowLeft') ? -1 : 0;
-        if (!delta)
-            return;
-        e.preventDefault();
-        const next = (links.index(this) + delta + links.length) % links.length;
-        links.eq(next).trigger('focus');
-        show(next, true);
+    document.addEventListener('pointerdown', function(e) {
+        if (!e.target.closest('#tabs'))
+            close();
+    });
+
+    jQuery('#tabs').on('keydown', function(e) {
+        if (e.key == 'Escape') {
+            close();
+            // don't let the map's own Escape handling act on it too
+            e.stopPropagation();
+        }
     });
 }
 
@@ -5631,7 +5633,7 @@ function toggleTableInView(arg) {
         loStore['tableInView'] = tableInView;
     }
 
-    jQuery('#with_positions').text(tableInView ? "On Screen:" : "With Position:");
+    jQuery('#with_positions').text(tableInView ? "On screen" : "With position");
 
     buttonActive('#V', tableInView);
 }
@@ -6098,7 +6100,7 @@ function Filter(arg) {
     this.key = arg.key;
     this.field = arg.field;
     this.name = arg.name;
-    this.tbody = document.getElementById(arg.table).getElementsByTagName('tbody')[0];
+    this.container = document.getElementById(arg.table);
 
     this.id = 'filters_' + this.key;
     this.sid = '#' + this.id;
@@ -6114,10 +6116,10 @@ Filter.prototype.update = function(e) {
         e.preventDefault();
     }
 
-    this.input.blur();
     const val = this.input.val().trim();
-
-    this.set(val);
+    // Enter both submits and commits a change event; filter once
+    if (val !== (this.pattern || ''))
+        this.set(val);
 
     return false;
 }
@@ -6132,7 +6134,7 @@ Filter.prototype.set = function(val) {
         filters_active.push(this);
     }
     if (!val && list_index >= 0) {
-        filters_active.splice(list_index);
+        filters_active.splice(list_index, 1);
     }
 
     refreshFilter();
@@ -6147,20 +6149,48 @@ Filter.prototype.reset = function(e) {
 }
 
 Filter.prototype.init = function() {
-    // don't F directly with the innerhtml of the body because it will drop event listeners / recreate dom elements
-    const row = this.tbody.insertRow();
-    row.innerHTML =
-        `<td><form id="${this.id}">`
-        + '<div class="infoBlockTitleText">Filter by '+ this.name +':</div>'
-        + `<input id="${this.id}_input" name="${this.id}_name" type="text" class="searchInput" maxlength="1024">`
-        + '<button class="formButton" type="submit">Filter</button>'
-        + `<button class="formButton" id="${this.id}_reset">Reset</button>`
-        + '</form></td>'
-    ;
+    // appended rather than written through innerHTML, which would drop the
+    // other filters' event listeners
+    const caption = this.name.charAt(0).toUpperCase() + this.name.slice(1);
+    const form = document.createElement('form');
+    form.id = this.id;
+    form.className = 'sb-filter';
+    form.innerHTML =
+        `<label class="sb-field-label" for="${this.id}_input">${caption}</label>`
+        + '<div class="sb-input">'
+        // the blank placeholder is what lets CSS hide the clear button
+        // while the field is empty (:placeholder-shown)
+        + `<input id="${this.id}_input" name="${this.id}_name" type="text" class="searchInput" maxlength="1024" placeholder=" ">`
+        + `<button type="button" class="sb-input-clear" id="${this.id}_reset" title="Clear" aria-label="Clear ${this.name} filter"><span class="fa-solid fa-xmark"></span></button>`
+        + '</div>';
+    this.container.appendChild(form);
+
     this.input = jQuery(this.sid + '_input');
-    this.form = document.getElementById(this.id)
+    this.form = form;
     this.form.onsubmit = (e) => { return this.update(e); };
+    this.input.on('change', (e) => { this.update(e); });
     jQuery(this.sid + '_reset').click((e) => { return this.reset(e); });
+}
+
+// The Filters dropdown's "Reset all"
+function resetAllFilters() {
+    for (const filter of filter_list) {
+        if (filter.pattern)
+            filter.set('');
+    }
+    onResetAltitudeFilter();
+    onResetSourceFilter();
+    onResetFlagFilter();
+}
+
+// a dot on the toolbar's Filters button while anything is filtered, since
+// the open dropdown covers the table it is filtering
+function updateFilterIndicator() {
+    const active = filters_active.length > 0
+        || PlaneFilter.enabled
+        || (PlaneFilter.sources && PlaneFilter.sources.length > 0)
+        || (PlaneFilter.flagFilter && PlaneFilter.flagFilter.length > 0);
+    jQuery('[data-sb-pop="#tab-filters"]').toggleClass('has-active', !!active);
 }
 
 function initFilters() {
@@ -6170,31 +6200,31 @@ function initFilters() {
         key: 'callsign',
         field: 'name',
         name: 'callsign',
-        table: "filterTable",
+        table: 'sb_filter_grid',
     });
     new Filter({
         key: 'squawk',
         field: 'squawk',
         name: 'squawk',
-        table: "filterTable",
+        table: 'sb_filter_grid',
     });
     new Filter({
         key: 'type',
         field: 'icaoType',
         name: 'type code',
-        table: "filterTable",
+        table: 'sb_filter_grid',
     });
     new Filter({
         key: 'description',
         field: 'typeDescription',
         name: 'type description',
-        table: "filterTable",
+        table: 'sb_filter_grid',
     });
     new Filter({
         key: 'icao',
         field: 'icao',
         name: 'ICAO hex id',
-        table: "filterTable",
+        table: 'sb_filter_grid',
     });
 
 
@@ -6202,27 +6232,27 @@ function initFilters() {
         key: 'registration',
         field: 'registration',
         name: 'registration',
-        table: 'filterTable3'
+        table: 'sb_filter_grid'
     });
     if (routeApiUrl) {
         new Filter({
             key: 'route',
             field: 'routeString',
             name: 'route',
-            table: 'filterTable3'
+            table: 'sb_filter_grid'
         });
     }
     new Filter({
         key: 'country',
         field: 'country',
         name: 'country of registration',
-        table: 'filterTable3'
+        table: 'sb_filter_grid'
     });
     new Filter({
         key: 'category',
         field: 'category',
         name: 'category (A3,B0,..)',
-        table: 'filterTable3'
+        table: 'sb_filter_grid'
     });
 
     if (PlaneFilter) {
@@ -6611,6 +6641,8 @@ function refresh(redraw) {
 }
 
 function refreshFilter() {
+    updateFilterIndicator();
+
     if (filterTracks)
         remakeTrails();
 

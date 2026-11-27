@@ -484,6 +484,8 @@ let icaoBlacklist = null;
 let OutlineMlatColor = null;
 
 let tableColorsDark;
+// saturated source colours for the table's row stripe and the legend
+let tableStripeColors = {};
 let tableColors = {
     unselected: {
         adsb:      "#d8f4ff",

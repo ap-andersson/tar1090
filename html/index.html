@@ -727,9 +727,6 @@
             <div id="toggle_sidebar_control" class="ui-btn ui-btn-square">
               <span id="toggle_sidebar_button" class="show_sidebar fa-solid fa-chevron-right" alt="Toggle Sidebar"></span>
             </div>
-            <div id="expand_sidebar_control" class="ui-btn ui-btn-square" style="display: none;">
-              <span id="expand_sidebar_button" class="fa-solid fa-chevron-right" alt="Expand Sidebar"></span>
-            </div>
             <div id="settingsCog" class="ui-btn ui-btn-square settingsCog">
               <span id="settingsCog" class="fa-solid fa-gear"></span>
             </div>
@@ -858,9 +855,7 @@
       </div> <!-- map_container-->
 
       <div id="sidebar_container" style="display: none; height: 100%;">
-        <div id="splitter" title="Drag to resize, double-click to fit">
-          <i class="fa-solid fa-left-right"></i>
-        </div>
+        <div id="splitter" title="Drag to resize, double-click to fit"></div>
         <div id="sidebar_canvas">
 
           <div id="sidebar-table">
@@ -900,35 +895,28 @@
                 </td>
               </tr>
 
-              <tr class="infoblock_heading">
-                <td style="text-align: right" class="infoBlockTitleText">
-                  <span id="webinterface_pre"></span>
-                  <span class="link"><a href="https://github.com/wiedehopf/tar1090#tar1090" target="_blank" id="webinterface_link">tar1090</a></span>
-                  <span id="webinterface_version"></span>
-                  <span id="decoder_pre"></span>
-                  <span class="link"><a href="" target="_blank" id="decoder_link"></a></span>
-                  <span id="decoder_version"></span>
-                </td>
-              </tr>
-              <tr class="rSpacer">
-                <td></td>
-              </tr>
               <tr><td>
               <table style="width: 100%" id="mp3player" class="hidden"></table>
               </td></tr>
-              <tr>
-                <td>
-                  <table style="width: 100%">
-                    <tr class="infoblock_heading">
-                      <td style="width: 50%"><span class="infoBlockTitleText">Total Aircraft:</span> <span id="dump1090_total_ac">n/a</span></td>
-                      <td id="dump1090_message_rate_td"><span class="infoBlockTitleText">Messages:</span> <span id="dump1090_message_rate">n/a</span>/sec</td>
-                    </tr>
-                    <tr class="infoblock_body">
-                      <td style="width: 50%"><span id="with_positions" class="infoBlockTitleText">With Position:</span> <span id="dump1090_total_ac_positions">n/a</span></td>
-                      <td id="dump1090_total_history_td"><span class="infoBlockTitleText">History:</span> <span id="dump1090_total_history">n/a</span> positions</td>
-                    </tr>
-                  </table>
-                  <table style="width: 100%" id="infoblock_altimeter" class="hidden">
+            </table>
+
+            <!-- receiver totals: the same tiles as the plane panel's headline numbers -->
+            <div class="ib-stats sb-stats">
+              <div class="ib-stat">
+                <span class="ib-stat-label">Aircraft</span>
+                <span class="ib-stat-value ui-num" id="dump1090_total_ac">n/a</span>
+              </div>
+              <div class="ib-stat">
+                <span class="ib-stat-label" id="with_positions">With position</span>
+                <span class="ib-stat-value ui-num" id="dump1090_total_ac_positions">n/a</span>
+              </div>
+              <div class="ib-stat" id="dump1090_message_rate_td">
+                <span class="ib-stat-label">Messages/s</span>
+                <span class="ib-stat-value ui-num" id="dump1090_message_rate">n/a</span>
+              </div>
+            </div>
+
+            <table style="width: 100%" id="infoblock_altimeter" class="hidden">
                     <tr>
                       <td>
                         <form id="altimeter_form">
@@ -941,109 +929,73 @@
                       </td>
                     </tr>
                   </table>
-                </td>
-              </tr>
-            </table>
 
             <!-- ABOVE_TABS_ANCHOR -->
 
-            <div id="tabs" style="min-height: 10px; overflow: auto">
-              <ul>
-                <li><a href="#tab-search">Search</a></li>
-                <li><a href="#tab-filters">Filters</a></li>
-                <li><a href="#tab-columns">Columns</a></li>
-              </ul>
-              <div id="tab-search">
-                <table id="tab-search-table" cellpadding="0" cellspacing="0">
-                  <tr>
-                    <td>
-                      <form id="search_form">
-                        <div class="infoBlockTitleText">Search:</div>
-                        <input id="search_input" name="searchBox" type="text" class="searchInput" maxlength="128" title="Searches on the hex ID, callsign, registration, and type.">
-                        <button class="formButton" type="submit">Search</button>
-                        <button class="formButton" type="button" id="search_clear_button">Clear Search</button>
-                      </form>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <form id="jump_form">
-                        <div class="infoBlockTitleText">Jump to Airport or Latitude, Longitude:</div>
-                        <input id="jump_input" name="jumpBox" type="text" class="searchInput" maxlength="128" title="Search by airport code like KATL, ZBAA, or LAX">
-                        <button class="formButton" type="submit">Jump</button>
-                        <button class="formButton" type="button" id="jump_clear_button">Clear</button>
-                      </form>
-                    </td>
-                  </tr>
-                </table>
-                <div class="warning" id="search_warning" style="display:none">
+            <!-- search field plus dropdowns; keeps the #tabs id that
+                 hideButtons and markers.js hide -->
+            <div id="tabs" class="sb-toolbar">
+              <div class="sb-toolbar-row">
+                <form id="search_form" class="sb-search" role="search">
+                  <span class="sb-search-icon fa-solid fa-magnifying-glass" aria-hidden="true"></span>
+                  <input id="search_input" name="searchBox" type="text" class="searchInput" maxlength="128" placeholder="Search hex, callsign, reg, type" aria-label="Search aircraft" title="Searches on the hex ID, callsign, registration, and type. Enter selects the matches.">
+                  <button class="ui-btn ui-btn-square ui-btn-quiet sb-search-clear" type="button" id="search_clear_button" title="Clear search and selection"><span class="fa-solid fa-xmark"></span></button>
+                </form>
+                <button type="button" class="ui-btn ui-btn-square" data-sb-pop="#tab-jump" title="Jump to airport or coordinates" aria-expanded="false"><span class="fa-solid fa-location-crosshairs"></span></button>
+                <button type="button" class="ui-btn ui-btn-square" data-sb-pop="#tab-filters" title="Filters" aria-expanded="false"><span class="fa-solid fa-filter"></span></button>
+                <button type="button" class="ui-btn ui-btn-square" data-sb-pop="#tab-columns" title="Columns" aria-expanded="false"><span class="fa-solid fa-table-columns"></span></button>
+              </div>
+
+              <div id="tab-jump" class="sb-pop" role="dialog" aria-label="Jump to">
+                <form id="jump_form" class="sb-field">
+                  <label class="sb-field-label" for="jump_input">Jump to airport or lat, lon</label>
+                  <div class="sb-field-row">
+                    <input id="jump_input" name="jumpBox" type="text" class="searchInput" maxlength="128" placeholder="KATL, ESSA, 59.6, 17.9" title="Search by airport code like KATL, ZBAA, or LAX">
+                    <button class="formButton" type="submit">Jump</button>
+                    <button class="formButton" type="button" id="jump_clear_button">Clear</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Every filter applies as soon as it changes: a text field when
+                   you leave it or press Enter, a chip when clicked. The text
+                   filters themselves are added to #sb_filter_grid by
+                   initFilters. -->
+              <div id="tab-filters" class="sb-pop" role="dialog" aria-label="Filters">
+                <div class="sb-pop-head">
+                  <span class="sb-pop-title">Filters</span>
+                  <button type="button" id="filters_reset_all" class="ui-btn ui-btn-quiet sb-pop-reset" title="Clear every filter">
+                    <span class="fa-solid fa-rotate-left"></span> Reset all
+                  </button>
+                </div>
+                <div id="sb_filter_grid" class="sb-filter-grid">
+                  <form id="altitude_filter_form" class="sb-filter sb-filter-wide">
+                    <label class="sb-field-label" for="altitude_filter_min">Altitude</label>
+                    <div class="sb-input sb-range">
+                      <input id="altitude_filter_min" name="minAltitude" type="text" inputmode="numeric" class="searchInput" maxlength="6" placeholder="min" aria-label="Minimum altitude">
+                      <label for="altitude_filter_min" class="altitudeUnit"></label>
+                      <span class="sb-range-sep">to</span>
+                      <input id="altitude_filter_max" name="maxAltitude" type="text" inputmode="numeric" class="searchInput" maxlength="6" placeholder="max" aria-label="Maximum altitude">
+                      <label for="altitude_filter_max" class="altitudeUnit"></label>
+                      <button type="button" class="sb-input-clear" id="altitude_filter_reset_button" title="Clear" aria-label="Clear altitude filter"><span class="fa-solid fa-xmark"></span></button>
+                    </div>
+                  </form>
+                </div>
+                <div class="sb-filter">
+                  <span class="sb-field-label">Source</span>
+                  <ol id="sourceFilter" class="buttonFilter"></ol>
+                </div>
+                <div class="sb-filter">
+                  <span class="sb-field-label">DB flags</span>
+                  <ol id="flagFilter" class="buttonFilter"></ol>
                 </div>
               </div>
-              <div id="tab-filters">
-                <table cellpadding="0" cellspacing="0" id="filterTable">
-                  <tbody>
-                    <tr>
-                      <td>
-                        <form id="altitude_filter_form">
-                          <div class="infoBlockTitleText">Filter by altitude:</div>
-                          <input id="altitude_filter_min" name="minAltitude" type="text" class="altitudeFilterInput" maxlength="6">
-                          <label for="altitude_filter_min" class="altitudeUnit"></label>
-                          <span> to </span>
-                          <input id="altitude_filter_max" name="maxAltitude" type="text" class="altitudeFilterInput" maxlength="6">
-                          <label for="altitude_filter_max" class="altitudeUnit"></label>
-                          <button class="formButton" type="submit">Filter</button>
-                          <button class="formButton" id="altitude_filter_reset_button">Reset</button>
-                        </form>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <table style="width: 100%" cellpadding="0" cellspacing="0" id="filterTable2">
-                  <tbody>
-
-                    <tr>
-                      <td>
-                        <form id="source_filter_form">
-                          <div class="infoBlockTitleText">Filter by source:</div>
-                          <table>
-                            <tr><td>
-                              <ol id="sourceFilter" class="buttonFilter"></ol>
-                            </td></tr>
-                            <tr><td>
-                              <button class="formButton" type="submit">Filter</button>
-                              <button class="formButton" id="source_filter_reset_button">Reset</button>
-                            </td></tr>
-                          </table>
-                        </form>
-                      </td>
-                    </tr>
-
-                    <tr>
-                      <td>
-                        <form id="flag_filter_form">
-                          <div class="infoBlockTitleText">Filter by DB flags:</div>
-                          <table>
-                            <tr><td>
-                              <ol id="flagFilter" class="buttonFilter"></ol>
-                            </td></tr>
-                            <tr><td>
-                              <button class="formButton" type="submit">Filter</button>
-                              <button class="formButton" id="flag_filter_reset_button">Reset</button>
-                            </td></tr>
-                          </table>
-                        </form>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <table cellpadding="0" cellspacing="0" id="filterTable3">
-                  <tbody>
-                  </tbody>
-                </table>
-              </div>
-              <div id="tab-columns">
+              <div id="tab-columns" class="sb-pop" role="dialog" aria-label="Columns">
                 <ul id="sortableColumns"></ul>
               </div>
+            </div>
+
+            <div class="warning" id="search_warning" style="display:none">
             </div>
 
             <table id="planesTable" style="width: 100%">

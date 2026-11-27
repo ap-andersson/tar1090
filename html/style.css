@@ -141,10 +141,6 @@ select {
     transform: scaleX(-1);
 }
 
-#expand_sidebar_button {
-    transform: scaleX(-1);
-}
-
 #zoomLevel {
     position: absolute;
     bottom: 30px;
@@ -207,16 +203,12 @@ select {
 /* the zoom buttons themselves are styled in ui.css; only their position on
    the map belongs here */
 .ol-zoom {
-    /* anchored to the corner rather than offset from the top-left, and the
-       same distance from the bottom as from the right. The right inset is
-       what it was (65px to the button's left edge), so the buttons only move
-       up - they had sat 7px past the bottom edge once they grew to 44px on a
-       phone. */
-    --zoom-inset: calc(65px * var(--SCALE) - var(--ui-hit));
+    /* the same inset from the corner as every other edge-anchored control.
+       The map canvas runs on under the sidebar card, so stay clear of it. */
     left: auto;
     top: auto;
-    right: var(--zoom-inset);
-    bottom: var(--zoom-inset);
+    right: calc(var(--sb-offset, 0px) + var(--ui-edge));
+    bottom: var(--ui-edge);
 }
 
 .warning {
@@ -398,8 +390,10 @@ select.error, textarea.error, input.error {
 
 #header_side {
     position: absolute;
-    right: calc( 0px * var(--SCALE));
-    top:  calc( 0px * var(--SCALE));
+    /* the same inset from the map's edges as the floating windows */
+    right: var(--ui-edge);
+    top: var(--ui-edge);
+    margin: 0;
     /* sized by its buttons, which grow for touch - a fixed width clipped them */
     width: max-content;
     z-index: 9;
@@ -421,7 +415,6 @@ select.error, textarea.error, input.error {
 
 
 #toggle_sidebar_control,
-#expand_sidebar_control,
 #shrink_sidebar_control,
 .settingsCog {
     color: #fff;
@@ -458,8 +451,7 @@ select.error, textarea.error, input.error {
     flex-direction: column;
     align-items: center;
     gap: var(--ui-s2);
-    /* same outer spacing as the top row, so the two line up */
-    margin: var(--ui-s2);
+    margin: 0;
 }
 
 #header_side .buttonSpacer {

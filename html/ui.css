@@ -80,6 +80,10 @@
     --ui-s5: calc(12px * var(--SCALE));
     --ui-s6: calc(16px * var(--SCALE));
     --ui-s7: calc(24px * var(--SCALE));
+    /* how far everything anchored to the map's edges sits from them: the
+       floating windows and the button rows alike, and the gap between the
+       side buttons and the sidebar card */
+    --ui-edge: var(--ui-s5);
     --ui-s8: calc(32px * var(--SCALE));
 
     /* ---- radius --------------------------------------------------------- */
@@ -536,8 +540,9 @@
     /* below the top button row and the layer switcher (both end at 40px), and
        left of the side button column (32px wide) - covering either of those
        hides the controls you need while adjusting labels */
-    top: calc(46px * var(--SCALE));
-    right: calc(40px * var(--SCALE));
+    /* one --ui-edge gap below the top row and left of the side column */
+    top: calc(2 * var(--ui-edge) + var(--ui-hit));
+    right: calc(2 * var(--ui-edge) + var(--ui-hit));
     z-index: var(--ui-z-panel);
     display: flex;
     flex-direction: column;
@@ -1067,11 +1072,11 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
        measures from the map edge and clears the side button column - the same
        anchoring the label picker uses. */
     position: absolute;
-    top: calc(46px * var(--SCALE));
-    right: calc(40px * var(--SCALE));
+    top: calc(2 * var(--ui-edge) + var(--ui-hit));
+    right: calc(2 * var(--ui-edge) + var(--ui-hit));
     left: auto;
-    max-height: calc(100vh - calc(58px * var(--SCALE)));
-    max-width: calc(100% - calc(52px * var(--SCALE)));
+    max-height: calc(100vh - 3 * var(--ui-edge) - var(--ui-hit));
+    max-width: calc(100% - 3 * var(--ui-edge) - var(--ui-hit));
 
     /* panel look, matching every other floating surface */
     background-color: var(--ui-panel-bg);
@@ -1230,10 +1235,39 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     padding: var(--ui-s2) var(--ui-s3);
 }
 
-/* an inset ring rather than a background, so the altitude colour still shows */
-#planesTable tbody tr:hover td {
-    box-shadow: inset 0 1px 0 var(--ui-border-strong),
-                inset 0 -1px 0 var(--ui-border-strong);
+/* Rows sit on the card's own colour. The data source is a stripe down the
+   left edge: script.js puts the colour in --src on each row. Emergency
+   squawks get an inline background and black text, which wins over these. */
+#planesTable tbody tr {
+    color: var(--ui-text-1);
+    cursor: pointer;
+}
+
+#planesTable tbody td {
+    border-bottom: 1px solid var(--ui-border);
+}
+
+#planesTable tbody td:first-child {
+    box-shadow: inset calc(3px * var(--SCALE)) 0 0 var(--src, transparent);
+    padding-left: calc(var(--ui-s3) + 3px * var(--SCALE));
+}
+
+#planesTable tbody tr:hover {
+    background-color: var(--ui-surface-2);
+}
+
+#planesTable tbody tr.is-selected {
+    background-color: var(--ui-accent-quiet);
+}
+
+#planesTable tbody tr.is-selected:hover {
+    background-color: rgba(47, 159, 181, 0.26);
+}
+
+/* the header row is already sticky (style.css); it now has to stop just
+   below the sticky toolbar rather than slide under it */
+#planesTable .aircraft_table_header {
+    top: var(--sb-toolbar-h, 0px);
 }
 
 .icaoCodeColumn {
@@ -1389,20 +1423,65 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
     font-weight: 700;
 }
 
-/* ---- sidebar splitter --------------------------------------------------
-   #splitter is position: absolute with left: 0, so it needs a positioned
-   ancestor to sit on the sidebar's edge. jQuery UI's .ui-resizable supplied
-   that on the container; without it the handle escaped to the top-left of
-   the page, which is why it could not be grabbed at the border.
+/* ---- sidebar as a floating card ---------------------------------------
+   The sidebar is a card over the map, the right-hand twin of
+   #selected_infoblock. #sidebar_container still takes its width in the flex
+   row, so everything anchored to the map's right edge (the side buttons, the
+   layer switcher, the zoom buttons) moves out with it. The map canvas then
+   reaches back under it by --sb-offset (the container's width, kept current
+   by a ResizeObserver in script.js), so terrain shows around the card.
 
-   The visible handle is a small tab, but the draggable area is the whole
-   left edge of the sidebar - jQuery UI's stylesheet provided that
-   full-height strip too, and it went with the library. */
-#sidebar_container {
-    position: relative;
+   The container itself is a transparent gutter that lets clicks through to
+   the map; only the card (#sidebar_canvas) and the handle catch the pointer. */
+#map_canvas {
+    width: calc(100% + var(--sb-offset, 0px));
 }
 
+#sidebar_container {
+    position: relative;
+    box-sizing: border-box;
+    /* no left gutter: the side buttons' own --ui-edge inset is the gap */
+    padding: var(--ui-edge) var(--ui-edge) var(--ui-edge) 0;
+    background: transparent;
+    pointer-events: none;
+    z-index: var(--ui-z-panel);
+}
+
+#sidebar_canvas {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--ui-r-md);
+    border: 1px solid var(--ui-border);
+    background-color: var(--ui-panel-bg);
+    -webkit-backdrop-filter: var(--ui-panel-blur);
+    backdrop-filter: var(--ui-panel-blur);
+    box-shadow: var(--ui-shadow-2);
+    color: var(--ui-text-1);
+    scrollbar-color: var(--ui-border-strong) transparent;
+    scrollbar-width: thin;
+    pointer-events: auto;
+}
+
+/* ---- sidebar resize handle ---------------------------------------------
+   An invisible strip over the card's whole left edge is the drag target;
+   the only thing drawn is a short, thicker pill on the border at mid-height
+   so it is clear where to grab. Overrides the old accent tab in style.css. */
 #splitter {
+    position: absolute;
+    top: var(--ui-edge);
+    bottom: var(--ui-edge);
+    /* centred on the card's left border */
+    left: calc(-1 * var(--ui-s3));
+    width: calc(2 * var(--ui-s3));
+    height: auto;
+    padding: 0;
+    float: none;
+    border-radius: 0;
+    background: transparent;
+    z-index: 1;
+    cursor: ew-resize;
+    pointer-events: auto;
     /* without this a touch drag becomes a page pan and the pointer is
        cancelled mid-gesture */
     touch-action: none;
@@ -1411,11 +1490,363 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-hex {
 #splitter::before {
     content: "";
     position: absolute;
-    top: calc(-7px * var(--SCALE));
-    left: 0;
-    width: calc(14px * var(--SCALE));
-    height: 100vh;
-    cursor: ew-resize;
+    top: 50%;
+    left: 50%;
+    width: calc(4px * var(--SCALE));
+    height: calc(48px * var(--SCALE));
+    transform: translate(-50%, -50%);
+    border-radius: calc(2px * var(--SCALE));
+    background-color: var(--ui-border-strong);
+    transition: background-color 120ms, height 120ms;
+}
+
+#splitter:hover::before,
+body.is-resizing #splitter::before {
+    background-color: var(--ui-accent);
+    height: calc(64px * var(--SCALE));
+}
+
+/* the full-bleed phone overlay is not a card and has nothing to drag */
+@media (max-width: 900px) {
+    #map_canvas {
+        width: 100%;
+    }
+
+    #sidebar_container {
+        padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+        background-color: var(--ui-surface-1);
+        pointer-events: auto;
+    }
+
+    #sidebar_canvas {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background-color: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* ---- sidebar contents -------------------------------------------------
+   Top to bottom: the receiver totals as a tile band (the plane panel's
+   .ib-stats), a sticky toolbar - search plus Jump / Filters / Columns
+   dropdowns - and the aircraft table. */
+#sidebar-table > table:first-child {
+    border-collapse: collapse;
+}
+
+.sb-stats {
+    margin: 0;
+}
+
+/* a narrow sidebar trims the labels rather than running them together */
+.sb-stats .ib-stat-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* the toolbar's height, which the table header sticks below */
+#sidebar-table {
+    --sb-toolbar-h: calc(var(--ui-hit) + 2 * var(--ui-s4) + 1px);
+}
+
+.sb-toolbar {
+    position: sticky;
+    top: 0;
+    /* above the table's sticky header (z-index 10 in style.css), so the
+       dropdowns hanging off it cover the header too */
+    z-index: 11;
+    padding: var(--ui-s4) var(--ui-s5);
+    border-bottom: 1px solid var(--ui-border);
+    /* opaque, so table rows scrolling under it don't show through */
+    background-color: var(--ui-surface-1);
+}
+
+.sb-toolbar-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-s2);
+}
+
+.sb-search {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    margin: 0;
+}
+
+.sb-search .searchInput {
+    width: 100%;
+    height: var(--ui-hit);
+    padding-left: calc(var(--ui-s4) + 18px * var(--SCALE));
+    padding-right: var(--ui-hit);
+}
+
+.sb-search-icon {
+    position: absolute;
+    top: 50%;
+    left: var(--ui-s4);
+    transform: translateY(-50%);
+    color: var(--ui-text-3);
+    font-size: var(--ui-fs-sm);
+    pointer-events: none;
+}
+
+.sb-search-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    color: var(--ui-text-3);
+}
+
+/* nothing typed, nothing to clear */
+.sb-search .searchInput:placeholder-shown ~ .sb-search-clear {
+    display: none;
+}
+
+/* the dropdowns hang under the toolbar, over the table */
+.sb-pop {
+    display: none;
+    position: absolute;
+    top: calc(100% + var(--ui-s2));
+    left: var(--ui-s5);
+    right: var(--ui-s5);
+    max-height: 60vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--ui-s5);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-r-md);
+    background-color: var(--ui-surface-1);
+    box-shadow: var(--ui-shadow-2);
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border-strong) transparent;
+}
+
+.sb-pop.is-open {
+    display: block;
+}
+
+/* ---- the Filters dropdown --------------------------------------------
+   A title row with "Reset all", then the text filters two to a row, then
+   the source and flag chips. No per-filter buttons: each field applies on
+   Enter or blur and carries its own clear cross. */
+.sb-pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: calc(-1 * var(--ui-s2)) 0 var(--ui-s4);
+}
+
+.sb-pop-title {
+    font-size: var(--ui-fs-md);
+    font-weight: 600;
+    color: var(--ui-text-1);
+}
+
+.sb-pop-reset {
+    min-height: var(--ui-control-h);
+    color: var(--ui-text-2);
+    font-size: var(--ui-fs-sm);
+}
+
+.sb-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ui-s4) var(--ui-s4);
+    margin-bottom: var(--ui-s5);
+}
+
+.sb-filter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-s2);
+    min-width: 0;
+    margin: 0;
+}
+
+.sb-filter + .sb-filter {
+    margin-top: var(--ui-s5);
+}
+
+.sb-filter-grid .sb-filter + .sb-filter {
+    margin-top: 0;
+}
+
+.sb-filter-wide {
+    grid-column: 1 / -1;
+}
+
+.sb-field-label {
+    font-size: var(--ui-fs-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ui-text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Jump to: caption, then field and buttons on one line */
+.sb-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ui-s2);
+    margin: 0;
+}
+
+.sb-field-row {
+    display: flex;
+    gap: var(--ui-s2);
+}
+
+.sb-field-row > .searchInput {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+/* a field with a clear cross inside its right end */
+.sb-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.sb-input > .searchInput {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    padding-right: var(--ui-control-h);
+}
+
+.sb-input-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ui-control-h);
+    height: var(--ui-control-h);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ui-text-3);
+    font-size: var(--ui-fs-sm);
+    cursor: pointer;
+}
+
+.sb-input-clear:hover {
+    color: var(--ui-text-1);
+}
+
+.sb-input > .searchInput:placeholder-shown ~ .sb-input-clear {
+    display: none;
+}
+
+/* min - max altitude: two short fields with their units, one cross that
+   clears both and shows while either has a value */
+.sb-range {
+    gap: var(--ui-s2);
+    padding-right: var(--ui-control-h);
+}
+
+.sb-range > .searchInput {
+    flex: 0 1 calc(72px * var(--SCALE));
+    padding-right: var(--ui-s3);
+}
+
+.sb-range .altitudeUnit,
+.sb-range-sep {
+    color: var(--ui-text-2);
+    font-size: var(--ui-fs-sm);
+}
+
+.sb-range-sep {
+    margin: 0 var(--ui-s2);
+}
+
+.sb-range > .sb-input-clear {
+    display: none;
+}
+
+.sb-range:has(.searchInput:not(:placeholder-shown)) > .sb-input-clear {
+    display: flex;
+}
+
+.sb-pop .buttonFilter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-s2);
+    width: auto;
+}
+
+.sb-pop .buttonFilter li {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: var(--ui-s2) var(--ui-s4);
+    border-radius: var(--ui-r-sm);
+}
+
+/* the toolbar's Filters button carries a dot while any filter is on */
+.ui-btn.has-active {
+    position: relative;
+}
+
+.ui-btn.has-active::after {
+    content: "";
+    position: absolute;
+    top: calc(3px * var(--SCALE));
+    right: calc(3px * var(--SCALE));
+    width: calc(7px * var(--SCALE));
+    height: calc(7px * var(--SCALE));
+    border-radius: 50%;
+    background-color: var(--ui-warn);
+    box-shadow: 0 0 0 calc(2px * var(--SCALE)) var(--ui-surface-2);
+}
+
+#tab-columns #sortableColumns {
+    max-width: none;
+}
+
+#search_warning {
+    margin: var(--ui-s4) var(--ui-s5) 0;
+    border: 1px solid var(--ui-warn);
+    border-radius: var(--ui-r-sm);
+    background-color: rgba(224, 163, 58, 0.14);
+    color: var(--ui-text-1);
+}
+
+/* the source legend under the table: a swatch in the stripe colour, not a
+   filled label */
+#legend {
+    gap: var(--ui-s2) var(--ui-s5);
+    padding: var(--ui-s5);
+    color: var(--ui-text-2);
+    font-size: var(--ui-fs-sm);
+}
+
+#legend .legendTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-s3);
+    margin: 0;
+    padding: 0;
+    line-height: var(--ui-lh);
+}
+
+#legend .legendTitle::before {
+    content: "";
+    width: calc(3px * var(--SCALE));
+    height: 1em;
+    border-radius: 1px;
+    background-color: var(--src, transparent);
 }
 
 /* while dragging, don't let the pointer select text across the page */
@@ -1522,7 +1953,10 @@ select:focus-visible {
    the 30px desktop button, so on touch - where --ui-hit is 44px - the layer
    control landed underneath the side column. */
 #header_top {
-    right: calc(2 * var(--ui-hit) + 2 * var(--ui-s2));
+    top: var(--ui-edge);
+    right: calc(var(--ui-edge) + 2 * var(--ui-hit) + 2 * var(--ui-s2));
+    /* .infoHeading's 2px margins would push it off the shared edge line */
+    margin: 0;
     /* style.css fixes this at 38px, but the row is taller than that once the
        buttons grow for touch - and #tempTrailsBar hangs off its bottom at
        top: 100%, so it landed on top of the buttons */
@@ -1535,8 +1969,9 @@ select:focus-visible {
     justify-content: flex-end;
     gap: var(--ui-s2);
     /* inline-block spans separated by source whitespace were doing the
-       spacing before, which is why the row never quite lined up */
-    margin: var(--ui-s2);
+       spacing before, which is why the row never quite lined up. The edge
+       inset is on #header_top itself. */
+    margin: 0;
 }
 
 /* replay: drop the background image for the same glyph treatment as the rest */
@@ -1555,14 +1990,18 @@ select:focus-visible {
    Sized and coloured to match .ui-btn-square, and lifted into the top row
    rather than floating a few pixels below it. */
 .layer-switcher {
-    /* #header_top carries .infoHeading's 2px margin plus the row's 4px, so the
-       buttons start 6px down; the control is anchored separately and has to
-       match that by hand. Right offset clears the side column (32px) by one
-       gap. */
-    top: calc(var(--ui-s1) + var(--ui-s2) - 1px) !important;
-    right: calc(var(--ui-hit) + 2 * var(--ui-s2)) !important;
+    /* level with #header_top, and clear of the side column by one gap. It
+       is an OpenLayers control, so it lives in the map canvas, which runs on
+       under the sidebar card - --sb-offset brings it back out with the rest
+       of the buttons. */
+    top: var(--ui-edge) !important;
+    right: calc(var(--sb-offset, 0px) + var(--ui-edge) + var(--ui-hit) + var(--ui-s2)) !important;
     z-index: var(--ui-z-map-chrome);
     border-radius: var(--ui-r-sm);
+    /* ol.css gives every .ol-control a translucent light backing; on this
+       one it showed as a pale rim round the button */
+    background-color: transparent;
+    padding: 0;
 }
 
 .layer-switcher > button {
@@ -1572,6 +2011,8 @@ select:focus-visible {
     float: none;
     width: var(--ui-hit);
     height: var(--ui-hit);
+    /* ol.css's 1px button margin put it a pixel off the other buttons */
+    margin: 0;
     padding: 0;
     box-sizing: border-box;
     border: 1px solid var(--ui-border);
@@ -1652,18 +2093,15 @@ select:focus-visible {
 
 .layer-switcher.shown.layer-switcher-activation-mode-click .panel {
     position: absolute;
-    /* level with the settings panel (46px from the map top; this box starts
-       at the control's own offset), but never tucked under a taller
-       touch-sized button */
-    top: max(calc(100% + var(--ui-s4)),
-             calc(46px * var(--SCALE) - var(--ui-s1) - var(--ui-s2) + 1px));
+    /* one --ui-edge gap below the button, level with the settings panel */
+    top: calc(100% + var(--ui-edge));
     right: 0;
     /* one fixed width shared with the OpenAIP filter panel beside it, so the
        pair reads as a matched set; shrink-to-fit would size it against the
        30px control and squeeze the labels */
     width: var(--ui-layer-panel-w);
     height: auto;
-    max-height: calc(100vh - calc(58px * var(--SCALE)));
+    max-height: calc(100vh - 3 * var(--ui-edge) - var(--ui-hit));
     max-width: calc(100vw - var(--ui-hit) - 4 * var(--ui-s4));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1674,12 +2112,11 @@ select:focus-visible {
 }
 
 /* The OpenAIP filter panel opens beside the layer list (its right edge is
-   set from script), so its top follows the list down below the row. Same
-   numbers as above, measured from the map top instead of the control. */
+   set from script), so its top follows the list down below the row,
+   level with it and the settings panel. */
 html:not(.is-mobile-layout) #openaip_vector_panel {
     width: var(--ui-layer-panel-w);
-    top: max(calc(var(--ui-s1) + var(--ui-s2) - 1px + var(--ui-hit) + var(--ui-s4)),
-             calc(46px * var(--SCALE)));
+    top: calc(2 * var(--ui-edge) + var(--ui-hit));
 }
 
 /* ==========================================================================
@@ -2543,13 +2980,14 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 
 .ol-attribution,
 .ol-attribution.ol-uncollapsible {
-    left: 50%;
+    /* centred on the visible map, not the canvas running under the sidebar */
+    left: calc(50% - var(--sb-offset, 0px) / 2);
     right: auto;
     bottom: var(--ui-s4);
     transform: translateX(-50%);
     box-sizing: border-box;
     height: var(--map-chip-h);
-    max-width: calc(100% - 2 * var(--ui-s4));
+    max-width: calc(100% - var(--sb-offset, 0px) - 2 * var(--ui-s4));
     background-color: var(--ui-panel-bg);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-r-sm);
@@ -2651,9 +3089,8 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 
 .atc-player {
     position: absolute;
-    /* level with the top row's buttons: its .infoHeading margin (2px) plus
-       the row's own inset */
-    top: calc(env(safe-area-inset-top) + 2px * var(--SCALE) + var(--ui-s2));
+    /* level with the top row's buttons */
+    top: calc(env(safe-area-inset-top) + var(--ui-edge));
     /* centred in the map area not covered by the infoblock */
     left: calc(50% + var(--ib-offset, 0px) / 2);
     transform: translateX(-50%);
@@ -2792,7 +3229,7 @@ html:not(.is-mobile-layout) #selected_infoblock .ib-stat:last-child {
 
 /* ---- phone: top-left, stacked; the hardware keys are the volume --------- */
 .is-mobile-layout .atc-player {
-    left: calc(env(safe-area-inset-left) + var(--ui-s2));
+    left: calc(env(safe-area-inset-left) + var(--ui-edge));
     transform: none;
     flex-direction: column;
     align-items: flex-start;
